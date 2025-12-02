@@ -1,0 +1,160 @@
+SPESIFIKASI PROYEK AKHIR: SISTEM INFORMASI MANAJEMEN LAUNDRY "BERKAH"
+
+1. Profil Proyek
+
+Nama Aplikasi: Laundry Berkah Digital
+
+Platform: Web Based (Responsive Mobile)
+
+Stack: PHP native (Backend), CSS Native (Frontend), MySQL (Database)
+
+Target Pengguna: Kasir/Admin, Pemilik (Owner), dan Pelanggan (Public Access)
+
+2. Deskripsi Sistem & Alur Kerja (User Flow)
+
+Aplikasi ini mendigitalisasi proses laundry dari penerimaan barang hingga pengambilan.
+
+Alur Transaksi (Skenario Real):
+
+Penerimaan: Pelanggan datang. Kasir input No HP. Jika pelanggan lama, data muncul. Jika baru, input nama.
+
+Penimbangan & Input: Kasir memilih paket (misal: Cuci Setrika). Kasir menimbang baju (misal: 2.8 Kg). Sistem otomatis menghitung: 2.8 * 7000 = Rp 19.600.
+
+Pembayaran:
+
+Jika Cash: Kasir terima uang, klik "Lunas".
+
+Jika QRIS: Kasir klik "QRIS". Sistem menampilkan pop-up gambar QR Code Statis (milik toko). Pelanggan scan & bayar. Kasir cek mutasi di HP toko, lalu verifikasi manual dengan klik "Konfirmasi Lunas".
+
+Notifikasi Digital: Setelah transaksi tersimpan, muncul tombol "Kirim Nota WA". Saat diklik, sistem me-redirect ke WhatsApp Web dengan pesan yang sudah terisi otomatis (menggunakan URL Scheme).
+
+Pelacakan (Tracking): Pelanggan di rumah bisa buka website, menu "Cek Resi", masukkan nomor struk, dan melihat status (Sedang Dicuci / Selesai).
+
+3. Fitur Utama
+
+A. Modul Admin & Kasir (Butuh Login)
+
+Dashboard: Statistik sederhana (Omzet hari ini, Jumlah Cucian Proses, Cucian Selesai).
+
+Manajemen Paket: Tambah/Edit/Hapus paket cuci (Kiloan/Satuan) & Harga.
+
+Manajemen Pelanggan: Database pelanggan (Nama, HP, Alamat).
+
+Transaksi Baru:
+
+Input Desimal (Support berat koma, misal 2,5 kg).
+
+Kalkulator Otomatis.
+
+Pilihan Bayar (Cash/QRIS).
+
+Riwayat Transaksi:
+
+Update Status (Baru -> Proses -> Selesai -> Diambil).
+
+Update Status Bayar (Belum Lunas -> Lunas).
+
+Cetak Struk (Thermal Printer view).
+
+Fitur Andalan: Kirim Nota ke WhatsApp.
+
+B. Modul Publik (Tanpa Login)
+
+Landing Page: Info promo & lokasi.
+
+Cek Resi/Status: Form input Kode Invoice untuk melacak status laundry real-time.
+
+4. Rancangan Database (ERD)
+
+Sistem menggunakan 4 Tabel Utama (+1 Tabel User bawaan Laravel).
+
+Tabel 1: users (Bawaan Laravel)
+
+Menyimpan data Admin/Kasir.
+
+Field: id, name, email, password, role (admin/staff).
+
+Tabel 2: customers
+
+Menyimpan data pelanggan agar tidak perlu ketik ulang.
+
+Field: id, name, phone (Kunci utama untuk WA), address.
+
+Tabel 3: packages
+
+Daftar layanan.
+
+Field: id, name (Cuci Komplit), type (kiloan/satuan), price (7000).
+
+Tabel 4: transactions
+
+Header transaksi.
+
+Field:
+
+invoice_code (String, Unique. Ex: INV-021225-001)
+
+customer_id (Relasi ke customers)
+
+user_id (Relasi ke users/siapa yang input)
+
+total_price (Double/Decimal)
+
+payment_status (unpaid, paid)
+
+payment_method (cash, qris)
+
+status (new, process, done, picked_up)
+
+timestamps (created_at sebagai tgl masuk).
+
+Tabel 5: transaction_details
+
+Rincian barang (agar 1 transaksi bisa campur cuci kiloan + cuci karpet).
+
+Field:
+
+transaction_id (Relasi ke transactions)
+
+package_id (Relasi ke packages)
+
+qty (Double - untuk menampung berat desimal 2.5 kg)
+
+price (Menyimpan harga saat transaksi, jaga-jaga kalau harga paket naik di masa depan).
+
+subtotal (qty * price).
+
+5. Strategi Teknis & Implementasi (Trik Kuliah)
+
+Bagian ini menjelaskan solusi teknis untuk fitur "Canggih tapi Gratis" agar aplikasi tetap berjalan lancar di hosting gratisan.
+
+A. Implementasi QRIS (Static Mode)
+
+Masalah: Integrasi QRIS Dynamic (Otomatis) memerlukan API berbayar (Midtrans/Xendit) dan verifikasi usaha yang rumit.
+
+Solusi: Menggunakan QRIS Statis.
+
+Teknis:
+
+
+Saat user memilih metode bayar QRIS, Modal (Pop-up) akan memanggil gambar tersebut.
+
+Validasi pembayaran dilakukan secara manual oleh kasir (Human Verification), bukan oleh sistem callback.
+
+
+B. Implementasi WhatsApp Invoice (URL Scheme)
+
+Masalah: Menggunakan API WhatsApp (Wablas/Fonnte) seringkali diblokir oleh hosting gratisan (Outgoing Port Restriction) dan berbayar.
+
+Solusi: Menggunakan WhatsApp URL Scheme Client-Side.
+
+
+Teknis:
+
+Sistem tidak mengirim pesan dari server (Backend).
+
+Sistem hanya men-generate link dinamis: https://wa.me/{no_hp}?text={pesan_transaksi}.
+
+Format Pesan: "Halo {nama}, Laundry kamu seberat {berat}kg sudah diterima. Total: Rp {total}. Cek status di: {link_website}".
+
+Tombol diklik oleh kasir, browser akan membuka WhatsApp Web milik kasir untuk mengirim pesan tersebut.
